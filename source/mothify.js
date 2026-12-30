@@ -84,6 +84,13 @@ function global_style(light_gradient_str, dark_gradient_str) {
         -webkit-text-fill-color: transparent;
     }
 
+    /* Let unlayered page styles win, even selectors with zero specificity. */
+    @layer {
+        :where(.mothified-dark, .mothified-light) :where(.mothreader-background) {
+            -webkit-text-fill-color: currentColor;
+        }
+    }
+
     .mothified-dark a {
         background-image: none !important;
         -webkit-background-clip: initial !important;
@@ -179,6 +186,14 @@ function mothify_element(element, light_gradient_str, dark_gradient_str) {
     }
 
     const new_css = gen_style(element_font_size, element_line_height, element_offset, gradient_str);
+
+    // A descendant's own background can cover the paragraph's text gradient.
+    element.find('*').filter(function () {
+        const { backgroundColor, backgroundImage } = getComputedStyle(this);
+        const transparent = /^rgba\(.+,\s*0\)$|\/\s*0\)$/.test(backgroundColor);
+        const no_image = /^none(?:\s*,\s*none)*$/.test(backgroundImage);
+        return !no_image || !transparent;
+    }).addClass('mothreader-background');
 
     element.css(new_css);
 
